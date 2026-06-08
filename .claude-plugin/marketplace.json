@@ -1,0 +1,21 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "dotfiles",
+  "description": "Tsubasa の個人用 Claude Code プラグイン",
+  "owner": {
+    "name": "Tsubasa Munekata",
+    "email": "tsubasa.munekata@datainsight.jp"
+  },
+  "plugins": [
+    {
+      "name": "pr-ci",
+      "source": "./plugins/pr-ci",
+      "description": "ブランチ作成・コミット・プッシュ・PR作成・CI監視/修正を一連で実行する"
+    },
+    {
+      "name": "html-report",
+      "source": "./plugins/html-report",
+      "description": "Markdown を Plotly/コード/Mermaid/KaTeX/画像入りの単一 HTML レポートに変換する"
+    }
+  ]
+}

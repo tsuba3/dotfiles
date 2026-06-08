@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+
+<!-- ============================================================= -->
+<!-- EDIT BELOW: レポート本文 (Markdown)。ここだけ編集すればよい。   -->
+<!-- 末尾のライブラリ部 (machinery) は触らないこと。               -->
+<!-- ============================================================= -->
+<script type="text/markdown" id="content">
+{{CONTENT}}
+</script>
+<!-- ============================================================= -->
+<!-- EDIT ABOVE                                                     -->
+<!-- ============================================================= -->
+
+{{HEAD_ASSETS}}
+<style>
+:root {
+  --fg: #1f2328;
+  --muted: #656d76;
+  --bg: #ffffff;
+  --border: #d0d7de;
+  --code-bg: #f6f8fa;
+  --accent: #0969da;
+  --max: 880px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  color: var(--fg);
+  background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
+    "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.report {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+}
+.report > *:first-child { margin-top: 0; }
+h1, h2, h3, h4 { line-height: 1.3; font-weight: 600; margin: 1.8em 0 0.6em; }
+h1 { font-size: 2em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+h2 { font-size: 1.5em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+h3 { font-size: 1.25em; }
+h4 { font-size: 1em; }
+p, ul, ol, blockquote, table, .plotly-chart, .mermaid, pre { margin: 0 0 1em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; height: auto; }
+blockquote {
+  margin-left: 0;
+  padding: 0 1em;
+  color: var(--muted);
+  border-left: 0.25em solid var(--border);
+}
+hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+/* inline code */
+:not(pre) > code {
+  background: var(--code-bg);
+  padding: 0.2em 0.4em;
+  border-radius: 6px;
+  font-size: 0.88em;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+/* code blocks */
+pre {
+  background: var(--code-bg);
+  border-radius: 8px;
+  padding: 14px 16px;
+  overflow: auto;
+  font-size: 0.85em;
+  line-height: 1.55;
+}
+pre code {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  background: none;
+  padding: 0;
+}
+/* tables */
+table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--border); padding: 6px 13px; }
+th { background: var(--code-bg); font-weight: 600; }
+tr:nth-child(2n) td { background: #fafbfc; }
+/* charts & diagrams */
+.plotly-chart { width: 100%; min-height: 320px; }
+.mermaid { text-align: center; }
+.mermaid svg { max-width: 100%; height: auto; }
+/* render errors */
+.render-error {
+  background: #fff8f0;
+  border: 1px solid #e3a008;
+  color: #7a4d00;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  font-family: ui-monospace, monospace;
+}
+/* copy buttons */
+.copy-btn {
+  font-family: -apple-system, sans-serif;
+  font-size: 0.62em;
+  font-weight: 500;
+  vertical-align: middle;
+  margin-left: 0.5em;
+  padding: 2px 7px;
+  cursor: pointer;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+.report h1:hover .copy-btn,
+.report h2:hover .copy-btn,
+.report h3:hover .copy-btn,
+.report h4:hover .copy-btn,
+.report h5:hover .copy-btn,
+.report h6:hover .copy-btn,
+.copy-btn:focus { opacity: 1; }
+.copy-btn.copy-all { opacity: 1; }            /* タイトル横の全コピーは常時表示 */
+.copy-btn.copied { color: #1a7f37; border-color: #1a7f37; }
+@media (hover: none) { .copy-btn { opacity: 0.6; } }
+/* attachments */
+.attachments {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}
+.attachments h2 {
+  font-size: 1.25em;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3em;
+}
+.attachments ul { list-style: none; padding: 0; }
+.attachments li { margin: 0 0 8px; }
+.attach-btn {
+  font: inherit;
+  font-size: 0.92em;
+  cursor: pointer;
+  color: var(--accent);
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+.attach-btn:hover { border-color: var(--accent); }
+@media (max-width: 600px) {
+  .report { padding: 28px 16px 64px; }
+  body { font-size: 15px; }
+}
+@media print {
+  .report { max-width: none; padding: 0; }
+  pre, .plotly-chart, .mermaid, table, blockquote, img { break-inside: avoid; }
+  a { color: inherit; }
+  .copy-btn, .attachments { display: none !important; }
+}
+</style>
+</head>
+<body>
+<article id="report" class="report"></article>
+
+<section id="attachments" class="attachments" hidden>
+<h2>添付ファイル</h2>
+<ul id="attachment-list"></ul>
+</section>
+
+<!-- ============================================================= -->
+<!-- machinery: 自動生成。手で編集しないこと。                      -->
+<!-- ============================================================= -->
+{{ATTACHMENTS}}
+{{LIBS}}
+<script>
+(function () {
+  "use strict";
+
+  function fail(msg) {
+    var a = document.getElementById("report");
+    var d = document.createElement("div");
+    d.className = "render-error";
+    d.textContent = msg;
+    a.appendChild(d);
+  }
+
+  // ---- クリップボード (clipboard API + execCommand フォールバック) ----
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+  function copyText(text, btn) {
+    var flash = function () {
+      var orig = btn.getAttribute("data-label") || btn.textContent;
+      btn.classList.add("copied");
+      btn.textContent = "✓ コピー済";
+      setTimeout(function () {
+        btn.classList.remove("copied");
+        btn.textContent = orig;
+      }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(flash, function () {
+        fallbackCopy(text);
+        flash();
+      });
+    } else {
+      fallbackCopy(text);
+      flash();
+    }
+  }
+  function makeCopyBtn(label, title, getText) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "copy-btn";
+    b.textContent = label;
+    b.setAttribute("data-label", label);
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
+      copyText(getText(), b);
+    });
+    return b;
+  }
+
+  var src = "";
+  var holder = document.getElementById("content");
+  if (holder) { src = holder.textContent || ""; }
+
+  if (typeof window.markdownit !== "function") {
+    fail("markdown-it が読み込まれていません。");
+    return;
+  }
+
+  var md = window.markdownit({
+    html: true,
+    linkify: true,
+    typographer: false,
+    breaks: false,
+    highlight: function (code, lang) {
+      // mermaid / plotly は後段の専用パスで処理するため、ここでは
+      // 生テキストを保持した <pre> を返す（markdown-it は <pre 始まりの
+      // 戻り値を二重ラップしない）。
+      if (lang === "mermaid" || lang === "plotly") {
+        return '<pre class="raw-block" data-lang="' + lang + '">' +
+          md.utils.escapeHtml(code) + "</pre>";
+      }
+      if (lang && window.hljs && window.hljs.getLanguage(lang)) {
+        try {
+          return '<pre class="hljs"><code>' +
+            window.hljs.highlight(code, { language: lang }).value +
+            "</code></pre>";
+        } catch (e) { /* fallthrough */ }
+      }
+      var plain = (window.hljs && lang)
+        ? '<pre class="hljs"><code>' + md.utils.escapeHtml(code) + "</code></pre>"
+        : "<pre><code>" + md.utils.escapeHtml(code) + "</code></pre>";
+      return plain;
+    }
+  });
+
+  // 数式: texmath が math トークンを markdown 処理の前に切り出すため、
+  // $...$ 内の _ や * が emphasis として壊れるのを防げる。
+  if (window.texmath && window.katex) {
+    md.use(window.texmath, {
+      engine: window.katex,
+      delimiters: "dollars",
+      katexOptions: { throwOnError: false }
+    });
+  }
+
+  var article = document.getElementById("report");
+  try {
+    article.innerHTML = md.render(src);
+  } catch (e) {
+    fail("Markdown のレンダリングに失敗しました: " + e.message);
+    return;
+  }
+
+  // Plotly
+  article.querySelectorAll('pre.raw-block[data-lang="plotly"]').forEach(function (pre) {
+    var spec;
+    try { spec = JSON.parse(pre.textContent); }
+    catch (e) {
+      var err = document.createElement("div");
+      err.className = "render-error";
+      err.textContent = "Plotly: JSON 解析エラー: " + e.message;
+      pre.replaceWith(err);
+      return;
+    }
+    if (typeof window.Plotly === "undefined") {
+      var w = document.createElement("div");
+      w.className = "render-error";
+      w.textContent = "Plotly が読み込まれていません。";
+      pre.replaceWith(w);
+      return;
+    }
+    var div = document.createElement("div");
+    div.className = "plotly-chart";
+    pre.replaceWith(div);
+    window.Plotly.newPlot(
+      div,
+      spec.data || [],
+      spec.layout || {},
+      Object.assign({ responsive: true, displaylogo: false }, spec.config || {})
+    );
+  });
+
+  // Mermaid
+  var mers = article.querySelectorAll('pre.raw-block[data-lang="mermaid"]');
+  if (mers.length) {
+    if (typeof window.mermaid === "undefined") {
+      mers.forEach(function (pre) {
+        var w = document.createElement("div");
+        w.className = "render-error";
+        w.textContent = "Mermaid が読み込まれていません。";
+        pre.replaceWith(w);
+      });
+    } else {
+      window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
+      mers.forEach(function (pre) {
+        var div = document.createElement("div");
+        div.className = "mermaid";
+        div.textContent = pre.textContent;
+        pre.replaceWith(div);
+      });
+      try { window.mermaid.run({ querySelector: ".mermaid" }); }
+      catch (e) { /* mermaid は個々の図でエラー表示する */ }
+    }
+  }
+
+  // ---- 見出しコピーボタン ----
+  // md.parse のトークン (行番号 map 付き) から各見出しのセクション範囲を割り出す。
+  // 先頭見出し=タイトルには「全コピー」、他は「見出し単位コピー」を付ける。
+  try {
+    var tokens = md.parse(src, {});
+    var lines = src.split("\n");
+    var heads = [];
+    tokens.forEach(function (t) {
+      if (t.type === "heading_open" && t.map) {
+        heads.push({ level: parseInt(t.tag.slice(1), 10), start: t.map[0] });
+      }
+    });
+    heads.forEach(function (h, i) {
+      var end = lines.length;
+      for (var j = i + 1; j < heads.length; j++) {
+        if (heads[j].level <= h.level) { end = heads[j].start; break; }
+      }
+      h.text = lines.slice(h.start, end).join("\n").replace(/\s+$/, "");
+    });
+    var hEls = article.querySelectorAll("h1,h2,h3,h4,h5,h6");
+    hEls.forEach(function (el, i) {
+      var h = heads[i];
+      if (!h) { return; }
+      if (i === 0) {
+        var all = makeCopyBtn("⧉ 全コピー", "レポート全体の Markdown をコピー", function () { return src; });
+        all.classList.add("copy-all");
+        el.appendChild(all);
+      } else {
+        el.appendChild(makeCopyBtn("⧉", "この見出しの Markdown をコピー", function () { return h.text; }));
+      }
+    });
+  } catch (e) { /* コピーボタンは無くても本文表示は継続 */ }
+
+  // ---- 添付ファイル (Blob ダウンロード) ----
+  function b64ToBlob(b64, mime) {
+    var bin = atob(b64);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) { arr[i] = bin.charCodeAt(i); }
+    return new Blob([arr], { type: mime || "application/octet-stream" });
+  }
+  function downloadB64(b64, name, mime) {
+    var url = URL.createObjectURL(b64ToBlob(b64, mime));
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  var holders = document.querySelectorAll('script[type="application/octet-stream"]');
+  if (holders.length) {
+    var list = document.getElementById("attachment-list");
+    holders.forEach(function (s) {
+      var name = s.getAttribute("data-name") || "file";
+      var mime = s.getAttribute("data-mime") || "application/octet-stream";
+      var size = s.getAttribute("data-size") || "";
+      var b64 = (s.textContent || "").trim();
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "attach-btn";
+      btn.textContent = "⬇ " + name + (size ? "  (" + size + ")" : "");
+      btn.addEventListener("click", function () { downloadB64(b64, name, mime); });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    document.getElementById("attachments").hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

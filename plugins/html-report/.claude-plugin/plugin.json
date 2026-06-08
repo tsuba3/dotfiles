@@ -1,0 +1,12 @@
+{
+  "name": "html-report",
+  "description": "Markdown を Plotly/コード/Mermaid/KaTeX/画像入りの単一 HTML レポートに変換する",
+  "version": "1.0.0",
+  "author": {
+    "name": "Tsubasa Munekata",
+    "email": "tsubasa.munekata@datainsight.jp"
+  },
+  "homepage": "https://github.com/tsuba3/dotfiles",
+  "repository": "https://github.com/tsuba3/dotfiles",
+  "keywords": ["report", "html", "plotly", "mermaid", "katex", "markdown", "matplotlib"]
+}

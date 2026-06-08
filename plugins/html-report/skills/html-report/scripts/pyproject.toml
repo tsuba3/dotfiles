@@ -1,0 +1,12 @@
+[project]
+name = "html-report-builder"
+version = "0.1.0"
+description = "単一HTMLレポートの組み立てツール (stdlib のみ・依存なし)"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

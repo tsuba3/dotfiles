@@ -1,0 +1,12 @@
+{
+  "name": "pr-ci",
+  "description": "ブランチ作成・コミット・プッシュ・PR作成・CI監視/修正を一連で実行する",
+  "version": "1.0.0",
+  "author": {
+    "name": "Tsubasa Munekata",
+    "email": "tsubasa.munekata@datainsight.jp"
+  },
+  "homepage": "https://github.com/tsuba3/dotfiles",
+  "repository": "https://github.com/tsuba3/dotfiles",
+  "keywords": ["git", "pull-request", "ci", "workflow"]
+}
