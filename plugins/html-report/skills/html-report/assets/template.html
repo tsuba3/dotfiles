@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="{{LANG}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,6 +45,7 @@ body {
 }
 .report > *:first-child { margin-top: 0; }
 h1, h2, h3, h4 { line-height: 1.3; font-weight: 600; margin: 1.8em 0 0.6em; }
+h1, h2, h3, h4, h5, h6 { scroll-margin-top: 24px; }
 h1 { font-size: 2em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
 h2 { font-size: 1.5em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
 h3 { font-size: 1.25em; }
@@ -91,6 +92,40 @@ tr:nth-child(2n) td { background: #fafbfc; }
 .plotly-chart { width: 100%; min-height: 320px; }
 .mermaid { text-align: center; }
 .mermaid svg { max-width: 100%; height: auto; }
+/* AG Grid (interactive table) */
+.aggrid-wrap { margin: 0 0 1.2em; }
+.aggrid { width: 100%; }
+.aggrid-caption { font-size: 0.9em; color: var(--muted); margin: 0 0 6px; }
+.aggrid-bar { display: flex; justify-content: flex-end; gap: 6px; margin: 0 0 6px; }
+.aggrid-btn {
+  font: inherit;
+  font-size: 0.78em;
+  cursor: pointer;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.aggrid-btn:hover { color: var(--accent); border-color: var(--accent); }
+/* 全画面 (最大化) 表示 */
+.aggrid-wrap.aggrid-max {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  margin: 0;
+  padding: 14px 18px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+.aggrid-wrap.aggrid-max .aggrid {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+}
+body.aggrid-max-open { overflow: hidden; }
 /* render errors */
 .render-error {
   background: #fff8f0;
@@ -102,6 +137,51 @@ tr:nth-child(2n) td { background: #fafbfc; }
   white-space: pre-wrap;
   font-family: ui-monospace, monospace;
 }
+/* TOC: 自動生成サイドバー (横幅が広いときだけ表示・追従) */
+#toc { display: none; }
+#toc .toc-title {
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 11px;
+}
+#toc ul { list-style: none; margin: 0; padding: 0; }
+#toc li { margin: 0; }
+#toc a {
+  display: block;
+  padding: 3px 10px;
+  color: var(--muted);
+  font-size: 0.85em;
+  line-height: 1.45;
+  text-decoration: none;
+  border-left: 2px solid var(--border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#toc a:hover { color: var(--fg); border-left-color: var(--muted); }
+#toc a.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+/* (880px の本文) + (左右マージン) に TOC が収まる幅でのみ出す */
+@media (min-width: 1400px) {
+  #toc.toc-ready {
+    display: block;
+    position: fixed;
+    top: 48px;
+    left: max(24px, calc(50% - 676px));
+    width: 220px;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 /* copy buttons */
 .copy-btn {
   font-family: -apple-system, sans-serif;
@@ -158,15 +238,33 @@ tr:nth-child(2n) td { background: #fafbfc; }
   .report { padding: 28px 16px 64px; }
   body { font-size: 15px; }
 }
+/* 印刷 / PDF 出力 */
 @media print {
-  .report { max-width: none; padding: 0; }
-  pre, .plotly-chart, .mermaid, table, blockquote, img { break-inside: avoid; }
-  a { color: inherit; }
-  .copy-btn, .attachments { display: none !important; }
+  @page { margin: 14mm; }
+  html, body { background: #fff; }
+  body { font-size: 10.5pt; line-height: 1.5; }
+  .report { max-width: none; margin: 0; padding: 0; }
+  /* 画面専用 UI は紙に出さない */
+  #toc { display: none !important; }
+  .copy-btn, .aggrid-bar, .attachments { display: none !important; }
+  /* コード/表/引用の背景色を印刷に反映させる */
+  pre, :not(pre) > code, th, tr:nth-child(2n) td, blockquote {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* 見出し直後の改ページと、要素の途中改ページを避ける */
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; page-break-after: avoid; }
+  pre, blockquote, figure, tr,
+  .plotly-chart, .mermaid, .aggrid-wrap, table, img {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  a { color: inherit; text-decoration: none; }
 }
 </style>
 </head>
 <body>
+<nav id="toc" aria-label="目次"></nav>
 <article id="report" class="report"></article>
 
 <section id="attachments" class="attachments" hidden>
@@ -254,10 +352,10 @@ tr:nth-child(2n) td { background: #fafbfc; }
     typographer: false,
     breaks: false,
     highlight: function (code, lang) {
-      // mermaid / plotly は後段の専用パスで処理するため、ここでは
+      // mermaid / plotly / aggrid は後段の専用パスで処理するため、ここでは
       // 生テキストを保持した <pre> を返す（markdown-it は <pre 始まりの
       // 戻り値を二重ラップしない）。
-      if (lang === "mermaid" || lang === "plotly") {
+      if (lang === "mermaid" || lang === "plotly" || lang === "aggrid") {
         return '<pre class="raw-block" data-lang="' + lang + '">' +
           md.utils.escapeHtml(code) + "</pre>";
       }
@@ -274,6 +372,22 @@ tr:nth-child(2n) td { background: #fafbfc; }
       return plain;
     }
   });
+
+  // 画像用途の data URI を許可する。markdown-it の既定 validateLink は
+  // data:image/svg+xml を弾く（汎用 Web では <object>/<embed> 経由の SVG が
+  // スクリプトを含み得るための保守的な既定）。そのため ![](foo.svg) で同梱した
+  // ローカル SVG が参照定義 [__imgN]: data:image/svg+xml;... のまま描画されず、
+  // 生テキストとして表示されてしまう。本ツールのレポートは作者自身が書いた
+  // 信頼済みコンテンツで、画像は <img> 経由でのみ描画され <img> 内の SVG は
+  // スクリプトを実行しない。よって画像系の data URI（svg+xml を含む）を明示的に
+  // 許可し、PNG/JPEG と同様に SVG も Markdown 画像記法で表示できるようにする。
+  var _defaultValidateLink = md.validateLink.bind(md);
+  md.validateLink = function (url) {
+    if (/^data:image\/(gif|png|jpeg|webp|svg\+xml);/i.test(String(url).trim())) {
+      return true;
+    }
+    return _defaultValidateLink(url);
+  };
 
   // 数式: texmath が math トークンを markdown 処理の前に切り出すため、
   // $...$ 内の _ や * が emphasis として壊れるのを防げる。
@@ -345,6 +459,169 @@ tr:nth-child(2n) td { background: #fafbfc; }
     }
   }
 
+  // ---- AG Grid (インタラクティブな表) ----
+  // ```aggrid ブロックの JSON は gridOptions そのもの (columnDefs / rowData /
+  // pagination ...)。加えて非標準の "height"(コンテナ高) と "caption"、"theme"
+  // (quartz / balham / material / alpine の文字列) を解釈する。
+  var gridApis = [];
+  article.querySelectorAll('pre.raw-block[data-lang="aggrid"]').forEach(function (pre) {
+    var spec;
+    try { spec = JSON.parse(pre.textContent); }
+    catch (e) {
+      var err = document.createElement("div");
+      err.className = "render-error";
+      err.textContent = "AG Grid: JSON 解析エラー: " + e.message;
+      pre.replaceWith(err);
+      return;
+    }
+    if (typeof window.agGrid === "undefined" || typeof window.agGrid.createGrid !== "function") {
+      var w = document.createElement("div");
+      w.className = "render-error";
+      w.textContent = "AG Grid が読み込まれていません。";
+      pre.replaceWith(w);
+      return;
+    }
+
+    // gridOptions を複製し、非標準キーを取り出す
+    var opts = {};
+    for (var k in spec) {
+      if (Object.prototype.hasOwnProperty.call(spec, k)) { opts[k] = spec[k]; }
+    }
+    var height = opts.height; delete opts.height;
+    var caption = opts.caption; delete opts.caption;
+    var rec;
+    var paginated = opts.pagination === true;
+    var pageSize = typeof opts.paginationPageSize === "number" ? opts.paginationPageSize : null;
+    var rowCount = Array.isArray(spec.rowData) ? spec.rowData.length : 0;
+    var DEFAULT_ROWS = 5;  // 初期表示は約 5 行 (残りは表内スクロール / 全画面で展開)
+    // 高さの上限 = ビューポートの 80% (周囲の見出しを画面外へ押し出さないため)。
+    var capPx = Math.max(360, Math.round((window.innerHeight || 800) * 0.8));
+    // 既定は固定高 + ヘッダ固定の内部スクロール。明示的に domLayout: "autoHeight" を
+    // 指定したときだけ全行をそのまま表示する。
+    if (!opts.domLayout) { opts.domLayout = "normal"; }
+    var fixedHeight = opts.domLayout !== "autoHeight";
+    // 初期に見せる行数: pagination 時は 1 ページ分、それ以外は最大 DEFAULT_ROWS 行。
+    var rowsForFit = paginated && pageSize ? pageSize : Math.min(rowCount || DEFAULT_ROWS, DEFAULT_ROWS);
+    var estPx = 49 + 42 * rowsForFit + (paginated ? 56 : 0) + 2;
+    var willCap = !height && estPx >= capPx;
+
+    // 既定でソート / フィルタ / リサイズ可能・幅は均等割り
+    if (!opts.defaultColDef) {
+      opts.defaultColDef = { sortable: true, filter: true, resizable: true, minWidth: 90, flex: 1 };
+    }
+    // ページサイズを指定したら選択肢にも含めておく (AG Grid の警告 #94/#95 回避)
+    if (opts.pagination && typeof opts.paginationPageSize === "number" &&
+        !("paginationPageSizeSelector" in opts)) {
+      opts.paginationPageSizeSelector = [opts.paginationPageSize, 20, 50, 100]
+        .filter(function (v, i, a) { return a.indexOf(v) === i; })
+        .sort(function (a, b) { return a - b; });
+    }
+    // theme 文字列 -> Theming API のテーマオブジェクト (なければ既定の Quartz)
+    if (typeof opts.theme === "string") {
+      var tname = "theme" + opts.theme.charAt(0).toUpperCase() + opts.theme.slice(1);
+      if (window.agGrid[tname]) { opts.theme = window.agGrid[tname]; }
+      else { delete opts.theme; }
+    }
+
+    var wrap = document.createElement("div");
+    wrap.className = "aggrid-wrap";
+    if (caption) {
+      var cap = document.createElement("div");
+      cap.className = "aggrid-caption";
+      cap.textContent = caption;
+      wrap.appendChild(cap);
+    }
+    var bar = document.createElement("div");
+    bar.className = "aggrid-bar";
+    var grid = document.createElement("div");
+    grid.className = "aggrid";
+    if (fixedHeight) { grid.style.height = height ? height : (willCap ? "80vh" : estPx + "px"); }
+    wrap.appendChild(bar);
+    wrap.appendChild(grid);
+    pre.replaceWith(wrap);
+
+    try {
+      var api = window.agGrid.createGrid(grid, opts);
+      rec = { api: api, dom: opts.domLayout || "normal", el: grid, h: grid.style.height };
+      gridApis.push(rec);
+      var csv = document.createElement("button");
+      csv.type = "button";
+      csv.className = "aggrid-btn";
+      csv.textContent = "⬇ CSV";
+      csv.title = "この表を CSV でダウンロード";
+      csv.addEventListener("click", function () {
+        try { api.exportDataAsCsv(); } catch (e) { /* ignore */ }
+      });
+      bar.appendChild(csv);
+
+      // 全画面 (最大化) トグル — CSV の隣に置く。表が小さくても全行を大きく見られる。
+      var fsBtn = document.createElement("button");
+      fsBtn.type = "button";
+      fsBtn.className = "aggrid-btn aggrid-fs";
+      fsBtn.textContent = "⛶ 全画面";
+      fsBtn.title = "全画面表示";
+      fsBtn.addEventListener("click", function () {
+        var on = wrap.classList.toggle("aggrid-max");
+        document.body.classList.toggle("aggrid-max-open", on);
+        fsBtn.textContent = on ? "✕ 閉じる" : "⛶ 全画面";
+        fsBtn.title = on ? "全画面を閉じる (Esc)" : "全画面表示";
+      });
+      bar.appendChild(fsBtn);
+
+      // height 未指定なら、行が描画されてから実測して「rowsForFit 行ぶん」へ高さを
+      // 合わせる (初期=約 5 行、pagination 時=1 ページ)。上限超なら 80vh でクランプ。
+      if (!height && fixedHeight) {
+        (function fit(tries) {
+          var hdr = grid.querySelector(".ag-header");
+          var row = grid.querySelector(".ag-row");
+          if (hdr && row && row.getBoundingClientRect().height > 0) {
+            var pg = grid.querySelector(".ag-paging-panel");
+            var desired = Math.ceil(
+              hdr.getBoundingClientRect().height +
+              row.getBoundingClientRect().height * rowsForFit +
+              ((pg && pg.offsetParent !== null) ? pg.getBoundingClientRect().height : 0) + 2
+            );
+            grid.style.height = desired > capPx ? "80vh" : (desired + "px");
+            rec.h = grid.style.height;
+          } else if (tries < 40) {
+            setTimeout(function () { fit(tries + 1); }, 50);
+          }
+        })(0);
+      }
+    } catch (e) {
+      var ge = document.createElement("div");
+      ge.className = "render-error";
+      ge.textContent = "AG Grid 初期化エラー: " + e.message;
+      wrap.appendChild(ge);
+    }
+  });
+
+  // 印刷時は仮想スクロールを解除して全行を展開する (AG Grid の print レイアウト)
+  if (gridApis.length && window.addEventListener) {
+    window.addEventListener("beforeprint", function () {
+      gridApis.forEach(function (g) {
+        try { g.el.style.height = "auto"; g.api.setGridOption("domLayout", "print"); }
+        catch (e) { /* ignore */ }
+      });
+    });
+    window.addEventListener("afterprint", function () {
+      gridApis.forEach(function (g) {
+        try { g.api.setGridOption("domLayout", g.dom); g.el.style.height = g.h; }
+        catch (e) { /* ignore */ }
+      });
+    });
+    // Esc で全画面 (最大化) を解除
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") { return; }
+      var m = document.querySelector(".aggrid-wrap.aggrid-max");
+      if (!m) { return; }
+      m.classList.remove("aggrid-max");
+      document.body.classList.remove("aggrid-max-open");
+      var b = m.querySelector(".aggrid-fs");
+      if (b) { b.textContent = "⛶ 全画面"; b.title = "全画面表示"; }
+    });
+  }
+
   // ---- 見出しコピーボタン ----
   // md.parse のトークン (行番号 map 付き) から各見出しのセクション範囲を割り出す。
   // 先頭見出し=タイトルには「全コピー」、他は「見出し単位コピー」を付ける。
@@ -377,6 +654,90 @@ tr:nth-child(2n) td { background: #fafbfc; }
       }
     });
   } catch (e) { /* コピーボタンは無くても本文表示は継続 */ }
+
+  // ---- TOC (自動生成 + 追従サイドバー) ----
+  // 先頭見出し(=タイトル)を除いた h2/h3 から目次を組み、3 項目以上あるときだけ
+  // 生成する。表示自体は CSS のメディアクエリ (横幅 >= 1400px) が制御する。
+  try {
+    var toc = document.getElementById("toc");
+    if (toc) {
+      var allH = Array.prototype.slice.call(article.querySelectorAll("h1,h2,h3,h4"));
+      var items = allH.slice(1).filter(function (el) {
+        var lv = parseInt(el.tagName.slice(1), 10);
+        return lv >= 2 && lv <= 3;
+      });
+      if (items.length >= 3) {
+        var minLv = items.reduce(function (m, el) {
+          return Math.min(m, parseInt(el.tagName.slice(1), 10));
+        }, 9);
+        var headingText = function (el) {
+          var c = el.cloneNode(true);
+          var b = c.querySelector(".copy-btn");
+          if (b) { b.remove(); }
+          return (c.textContent || "").replace(/\s+/g, " ").trim();
+        };
+        var used = {};
+        var slugify = function (s) {
+          var base = s.toLowerCase().replace(/[^\wÀ-￿]+/g, "-")
+            .replace(/^-+|-+$/g, "") || "section";
+          var id = base, n = 1;
+          while (used[id]) { id = base + "-" + (++n); }
+          used[id] = true;
+          return id;
+        };
+        var ul = document.createElement("ul");
+        var links = [];
+        items.forEach(function (el) {
+          if (!el.id || used[el.id]) { el.id = slugify(headingText(el)); }
+          else { used[el.id] = true; }
+          var lv = parseInt(el.tagName.slice(1), 10);
+          var a = document.createElement("a");
+          a.href = "#" + el.id;
+          a.textContent = headingText(el);
+          a.style.paddingLeft = (11 + (lv - minLv) * 12) + "px";
+          a.addEventListener("click", function (e) {
+            e.preventDefault();
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+            if (window.history && history.replaceState) {
+              history.replaceState(null, "", "#" + el.id);
+            }
+          });
+          var li = document.createElement("li");
+          li.appendChild(a);
+          ul.appendChild(li);
+          links.push({ el: el, a: a });
+        });
+        var title = document.createElement("div");
+        title.className = "toc-title";
+        title.textContent = "目次";
+        toc.appendChild(title);
+        toc.appendChild(ul);
+        toc.classList.add("toc-ready");
+
+        // スクロールスパイ: 上端 120px を越えた最後の見出しを active にする
+        var ticking = false;
+        var sync = function () {
+          if (ticking) { return; }
+          ticking = true;
+          requestAnimationFrame(function () {
+            ticking = false;
+            var cur = links[0];
+            for (var i = 0; i < links.length; i++) {
+              if (links[i].el.getBoundingClientRect().top <= 120) { cur = links[i]; }
+              else { break; }
+            }
+            links.forEach(function (l) {
+              if (l === cur) { l.a.classList.add("active"); }
+              else { l.a.classList.remove("active"); }
+            });
+          });
+        };
+        window.addEventListener("scroll", sync, { passive: true });
+        window.addEventListener("resize", sync, { passive: true });
+        sync();
+      }
+    }
+  } catch (e) { /* TOC は無くても本文表示は継続 */ }
 
   // ---- 添付ファイル (Blob ダウンロード) ----
   function b64ToBlob(b64, mime) {

@@ -1,20 +1,12 @@
 ---
 name: html-report
-description: >-
-  Markdown で書いた内容を、Plotly グラフ・コードハイライト・Mermaid 図・KaTeX 数式・
-  matplotlib 等の画像・生 HTML を含む「単一 HTML ファイル」のレポートに変換するスキル。
-  ユーザーがレポート・report・分析結果のまとめ・ダッシュボード的な共有用 HTML・グラフや
-  数式や図を含むドキュメント・「1枚のHTMLにまとめて」「Plotlyで可視化したレポート」
-  「画像やファイルを埋め込んだ HTML レポート」などを求めたときは、明示的に "html-report"
-  と言われなくても積極的にこのスキルを使うこと。任意ファイルの添付、見出し単位の Markdown
-  コピーボタン、ビルド時の構文チェックにも対応。生成物は人間が後から編集しやすいよう
-  Markdown を最上部に置く。オフライン共有用にライブラリをインライン同梱することもできる。
+description: Markdown を、Plotly グラフ・Mermaid 図・KaTeX 数式・並べ替え可能な表・画像・生 HTML を埋め込んだ「単一の HTML ファイル」レポートに変換する。レポート・分析結果のまとめ・共有用の1枚 HTML・グラフや数式・図表を含むドキュメントを求められたら、明示的に "html-report" と言われなくても積極的に使う。ただし成果物が Word/PowerPoint/Excel/PDF やサーバ/ビルドを伴う Web アプリ(React 等)は対象外 — 単一 HTML が要件のときに使う。
 ---
 
 # html-report
 
-Markdown 本文を、Plotly / highlight.js / Mermaid / KaTeX / 生 HTML を内蔵した
-**1 枚の HTML レポート**へ組み立てるスキル。
+Markdown 本文を、Plotly / AG Grid / highlight.js / Mermaid / KaTeX / 生 HTML を
+内蔵した **1 枚の HTML レポート**へ組み立てるスキル。
 
 ## 設計の要点 (なぜこの形か)
 
@@ -55,11 +47,17 @@ Markdown 本文を、Plotly / highlight.js / Mermaid / KaTeX / 生 HTML を内�
    `--inline` 時は CDN からライブラリを取得して `~/.cache/html-report-builder/` に
    キャッシュするため初回のみネットが要る (`HTML_REPORT_VENDOR` で保存先変更可)。
    ビルド時に簡易 lint が走り、エラーがあれば中断する (`--force` で続行可)。
+   日本語以外のレポートは `--lang en` のように `<html lang>` を指定できる (既定 `ja`。
+   `--freeze` 変換時は元 HTML の言語を引き継ぐ)。
 3. **確認する。** `report.html` をブラウザで開く。プレビュー手段があれば描画崩れ
    (グラフ・数式・図) を必ず目視確認する。
-4. **以後の修正は本文だけ編集する。** `report.html` 先頭の
-   `<script type="text/markdown">` 内を直接 Edit する (Read は先頭スライスのみで
-   よい)。ライブラリ部は触らない。再ビルド不要。
+4. **以後はビルド済み `report.html` が唯一の正本。** 修正は `report.html` 先頭の
+   `<script type="text/markdown">` ブロック内を直接 Edit する (Read は先頭スライス
+   のみでよい)。ライブラリ部は触らず、再ビルドも不要。
+   **入力 `report.md` はビルド後は不要** — 削除してよい。残すと HTML 側の編集が
+   反映されず乖離するので、編集は HTML に一本化する。Markdown を取り戻したいときは
+   生成 HTML の「⧉ 全コピー」ボタンでいつでも本文を復元できる
+   (新しいローカル画像を足すときだけは data URI 同梱のため `.md` から再ビルドする)。
 
 ## CDN 版 / 自己完結版の使い分け
 
@@ -87,11 +85,35 @@ Markdown 本文を、Plotly / highlight.js / Mermaid / KaTeX / 生 HTML を内�
 - コード: 言語付きフェンスドブロック ` ```python ` など
 - Mermaid: ` ```mermaid ` ブロック
 - Plotly: ` ```plotly ` ブロックに `{"data":[...], "layout":{...}}` の JSON
+- AG Grid: ` ```aggrid ` ブロックに `{"columnDefs":[...], "rowData":[...]}` の JSON
+  (ソート・フィルタ・リサイズ可能なインタラクティブ表)。**既定では使わない** —
+  下記「表の使い分け」を参照
 - 画像: `![alt](fig.png)` でローカル画像を参照 → ビルド時に data URI 同梱 (matplotlib 等)
 - 生 HTML はそのまま埋め込み可
 
+## 表の使い分け (Markdown 表 vs AG Grid)
+
+**既定は通常の Markdown 表を使うこと。** AG Grid (` ```aggrid `) は仮想スクロール
+する動的コンポーネントで、**印刷・PDF・PNG 画像化ではまともに表示できない**
+(スクリーンショットだと一部しか写らない/崩れる)。レポートは印刷や画像で共有される
+ことが多いので、静的な表のほうが安全。
+
+AG Grid を使うのは次のいずれかのときだけ:
+
+- **データが非常に多く**、画面上での並べ替え・絞り込み・ページングが実用上必要なとき。
+- **ユーザーが明示的に**「インタラクティブな表で」「ソートできる表で」「AG Grid で」
+  などと指示したとき。
+
+迷ったら Markdown 表にする。少数行のデータを AG Grid にしない。印刷/画像での共有が
+前提のレポートでは AG Grid を避ける (使う場合はその旨ユーザーに一言添える)。
+
 ## 追加機能
 
+- **インタラクティブな表** (AG Grid): ` ```aggrid ` ブロックの `columnDefs` /
+  `rowData` で、ソート・フィルタ・列リサイズ・CSV ダウンロード・全画面表示ができる
+  表になる (テーマ CSS も JS 内蔵なので `--inline` でもそのまま動く)。**使いどころは
+  上記「表の使い分け」を厳守。** 高さの既定 (約 5 行で表内スクロール)・テーマ等の
+  詳細は `references/authoring.md`。
 - **画像同梱**: ローカル画像を指す `![](...)` / `<img>` はビルド時に data URI 化され
   単一 HTML に同梱される。Markdown は参照形式に変換し base64 を末尾へ退避するので
   編集性を損なわない。matplotlib で図を保存して参照するのが定番。
@@ -99,8 +121,16 @@ Markdown 本文を、Plotly / highlight.js / Mermaid / KaTeX / 生 HTML を内�
   「添付ファイル」セクションから Blob ダウンロードできる。
 - **コピーボタン**: 生成 HTML のタイトル横に「全コピー」、各見出し横に「見出し単位
   コピー」が自動で付く (執筆側の対応は不要)。
-- **構文チェック**: ビルド時に Plotly JSON・コードフェンス・`$$`・ローカル画像存在・
-  HTML タグ開閉・`</script>` 混入を検査。`--check` で検証のみ、`--force` で続行。
+- **目次サイドバー**: 見出しが 3 つ以上あると、ウィンドウ幅が広い (約 1400px 以上)
+  ときだけ左側に追従型の目次が自動生成される (スクロール連動ハイライト付き)。
+  狭い画面では出ず本文レイアウトには影響しない。執筆側の対応は不要。
+- **印刷 / PDF**: 画面専用 UI を隠し、背景色を保ち、改ページを調整した印刷用 CSS を
+  内蔵。Cmd/Ctrl+P から PDF 保存できる。AG Grid は印刷時に全行展開を試みるが、
+  動的コンポーネントゆえ完全には再現されないので、印刷前提なら Markdown 表にする。
+- **構文チェック**: ビルド時に Plotly / AG Grid の JSON 妥当性と中身 (data 系列の
+  有無・`field` と `rowData` キーの整合)、コードフェンスや数式 `$` / `$$` の閉じ忘れ、
+  ローカル画像存在、HTML タグ開閉、`</script>` 混入を検査。`--check` で検証のみ、
+  `--force` で続行。
 
 ## 注意点
 

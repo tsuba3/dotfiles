@@ -53,6 +53,9 @@ JS_LIBS: list[tuple[str, str]] = [
     ("highlight.min.js", "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"),
     ("plotly.min.js", "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.6.0/plotly.min.js"),
     ("mermaid.min.js", "https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js"),
+    # AG Grid Community (UMD)。v33+ の Theming API は CSS を JS が注入するため、
+    # この 1 ファイルだけで描画・テーマとも完結する (inline 時も追加 CSS 不要)。
+    ("ag-grid-community.min.js", "https://cdn.jsdelivr.net/npm/ag-grid-community@35.3.1/dist/ag-grid-community.min.js"),
 ]
 
 KATEX_CSS = ("katex.min.css", "https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.css")
@@ -77,6 +80,15 @@ IMG_MD_RE = re.compile(r"!\[(?P<alt>[^\]]*)\]\(\s*(?P<path>[^)\s]+)(?:\s+(?P<tit
 IMG_HTML_RE = re.compile(r"<img\b[^>]*?\bsrc\s*=\s*(?P<q>[\"'])(?P<path>.*?)(?P=q)[^>]*>", re.IGNORECASE)
 SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.\-]*://")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+
+# Plotly トレースが「データを持つ」と判断するためのキー集合。これらが 1 つも無い
+# トレースは type もデータ系列も欠けており、ほぼ確実に書きかけ。判定の取りこぼし
+# より誤検出ゼロを優先し、よく使うキーを広めに列挙する。
+PLOTLY_TRACE_KEYS = {
+    "type", "x", "y", "z", "r", "theta", "values", "labels", "lat", "lon",
+    "a", "b", "c", "cells", "header", "locations", "open", "close", "high",
+    "low", "dimensions", "parents", "ids", "link", "node", "value",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -211,6 +223,28 @@ def _code_mask(lines: list[str]) -> tuple[list[bool], bool]:
     return mask, in_fence
 
 
+# 完全なインライン数式 $...$ (texmath の dollars 記法相当)。開き $ の直前が数字だと
+# 通貨レンジ ($5-$10 等) を拾うので除外し、閉じ $ の直後が数字でも通貨として除外する。
+_INLINE_MATH_RE = re.compile(r"(?<!\d)\$(?=\S)(?:[^$\n\\]|\\.)*?\$(?!\d)")
+# 「数式の開き $」らしさ: $ の直前が数字でなく、直後が非空白かつ非数字。通貨 $5 は
+# $ の直後が数字なので除外され、誤検出を避けられる。
+_MATH_OPENER_RE = re.compile(r"(?<!\d)\$(?=\S)(?!\d)")
+
+
+def _inline_math_unclosed(text: str) -> int:
+    """非コード本文から、閉じられていないインライン数式 ($...$) の疑いを数える.
+
+    ディスプレイ数式 ($$...$$) とエスケープ済み \\$、完全な $...$ ペアを取り除いた
+    うえで、なお「開き $ らしい」$ が残ればその数を返す (0 なら問題なし)。通貨表記
+    ($5 など) は意図的に拾わない。
+    """
+    t = re.sub(r"\$\$.*?\$\$", "", text, flags=re.DOTALL)  # ディスプレイ数式を除去
+    t = t.replace("$$", "")                                # 余った $$ も除去
+    t = t.replace("\\$", "")                               # エスケープ済み \$ を除去
+    t = _INLINE_MATH_RE.sub("", t)                         # 完全な $...$ ペアを除去
+    return len(_MATH_OPENER_RE.findall(t))
+
+
 def _iter_local_image_paths(content: str):
     for m in IMG_MD_RE.finditer(content):
         if _is_local(m.group("path")):
@@ -238,6 +272,11 @@ def validate(content: str, base_dir: Path | None) -> list[tuple[str, str]]:
     if dd % 2 != 0:
         issues.append(("warning", f"ディスプレイ数式 $$ が奇数個 ({dd}) です。閉じ忘れの可能性。"))
 
+    # インライン数式 $...$ の閉じ忘れ (通貨 $5 等は誤検出しない)
+    n_open = _inline_math_unclosed(text)
+    if n_open:
+        issues.append(("warning", f"インライン数式 $ の閉じ忘れが疑われます ({n_open} 箇所)。$x$ のように閉じてください。"))
+
     # Plotly ブロック
     for i, block in enumerate(
         re.findall(r"^[ \t]*```plotly[ \t]*\n(.*?)\n[ \t]*```", content, re.DOTALL | re.MULTILINE), 1
@@ -249,6 +288,46 @@ def validate(content: str, base_dir: Path | None) -> list[tuple[str, str]]:
             continue
         if not isinstance(obj, dict) or not isinstance(obj.get("data"), list):
             issues.append(("error", f"Plotly ブロック #{i}: トップレベルは object で 'data' に配列が必要です。"))
+            continue
+        data = obj["data"]
+        if not data:
+            issues.append(("warning", f"Plotly ブロック #{i}: 'data' が空配列です (グラフが描画されません)。"))
+        for j, tr in enumerate(data):
+            if not isinstance(tr, dict):
+                issues.append(("error", f"Plotly ブロック #{i}: data[{j}] が object ではありません。"))
+            elif not (PLOTLY_TRACE_KEYS & set(tr.keys())):
+                issues.append(("warning", f"Plotly ブロック #{i}: data[{j}] に type やデータ系列キー (x/y 等) がありません。"))
+
+    # AG Grid ブロック
+    for i, block in enumerate(
+        re.findall(r"^[ \t]*```aggrid[ \t]*\n(.*?)\n[ \t]*```", content, re.DOTALL | re.MULTILINE), 1
+    ):
+        try:
+            obj = json.loads(block)
+        except json.JSONDecodeError as e:
+            issues.append(("error", f"AG Grid ブロック #{i}: JSON 解析エラー ({e.msg}, line {e.lineno})。"))
+            continue
+        if not isinstance(obj, dict):
+            issues.append(("error", f"AG Grid ブロック #{i}: トップレベルは object が必要です。"))
+            continue
+        if not isinstance(obj.get("columnDefs"), list):
+            issues.append(("error", f"AG Grid ブロック #{i}: 'columnDefs' に列定義の配列が必要です。"))
+        if not isinstance(obj.get("rowData"), list):
+            issues.append(("warning", f"AG Grid ブロック #{i}: 'rowData' 配列がありません。"))
+        elif not obj["rowData"]:
+            issues.append(("warning", f"AG Grid ブロック #{i}: 'rowData' が空です。"))
+        # columnDefs の field が rowData のどのキーにも無い = 空列。取り違えの典型。
+        cols, rows = obj.get("columnDefs"), obj.get("rowData")
+        if isinstance(cols, list) and isinstance(rows, list) and rows:
+            row_keys: set[str] = set()
+            for r in rows:
+                if isinstance(r, dict):
+                    row_keys.update(r.keys())
+            for c in cols:
+                if isinstance(c, dict) and isinstance(c.get("field"), str) and c["field"] not in row_keys:
+                    issues.append(
+                        ("warning", f"AG Grid ブロック #{i}: field '{c['field']}' が rowData のどのキーにも無い (空列になります)。")
+                    )
 
     # Mermaid ブロック (空チェックのみ)
     for i, block in enumerate(
@@ -318,10 +397,11 @@ def protect_script_tag(markdown: str) -> str:
     return markdown
 
 
-def assemble(content: str, title: str, mode: str, attachments: str = "") -> str:
+def assemble(content: str, title: str, mode: str, attachments: str = "", lang: str = "ja") -> str:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     head_assets, libs = build_assets(mode)
     html = template.replace("{{TITLE}}", title)
+    html = html.replace("{{LANG}}", lang)
     html = html.replace("{{CONTENT}}", protect_script_tag(content))
     html = html.replace("{{HEAD_ASSETS}}", head_assets)
     html = html.replace("{{ATTACHMENTS}}", attachments)
@@ -348,17 +428,24 @@ def extract_title(html: str) -> str:
     return m.group(1).strip() if m else "レポート"
 
 
+def extract_lang(html: str) -> str:
+    m = re.search(r"<html\b[^>]*\blang\s*=\s*[\"']([^\"']*)[\"']", html, re.IGNORECASE)
+    return m.group(1).strip() if m and m.group(1).strip() else "ja"
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
-def _load_source(args: argparse.Namespace) -> tuple[str, str, Path | None, str]:
-    """(content, title, base_dir, mode) を返す."""
+def _load_source(args: argparse.Namespace) -> tuple[str, str, Path | None, str, str]:
+    """(content, title, base_dir, mode, lang) を返す."""
     if args.freeze:
         src = args.freeze.read_text(encoding="utf-8")
-        return extract_content(src), extract_title(src), args.freeze.parent, "inline"
+        # freeze は元 HTML の lang を踏襲する (--lang が明示されたらそちらを優先)。
+        lang = args.lang if args.lang_explicit else extract_lang(src)
+        return extract_content(src), extract_title(src), args.freeze.parent, "inline", lang
     if args.content:
-        return args.content.read_text(encoding="utf-8"), args.title, args.content.parent, args.mode
-    return "", args.title, None, args.mode
+        return args.content.read_text(encoding="utf-8"), args.title, args.content.parent, args.mode, args.lang
+    return "", args.title, None, args.mode, args.lang
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -367,6 +454,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--freeze", type=Path, help="既存HTMLを読み込み inline 版に変換する")
     p.add_argument("--out", type=Path, help="出力先 .html (--check 時は不要)")
     p.add_argument("--title", default="レポート", help="ページタイトル (--content 時)")
+    p.add_argument("--lang", default=None, help="<html lang> 属性 (既定 ja。例: en)")
     p.add_argument("--attach", nargs="*", default=[], help="同梱する任意ファイル (複数可)")
     p.add_argument("--check", action="store_true", help="構文チェックのみ実行 (出力しない)")
     p.add_argument("--force", action="store_true", help="検証エラーがあっても続行する")
@@ -378,10 +466,16 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(mode="cdn")
     args = p.parse_args(argv)
 
+    # --lang が明示されたか記録し、未指定は ja にフォールバック。
+    # (freeze 時は明示が無ければ元 HTML の lang を踏襲するため、この区別が要る。)
+    args.lang_explicit = args.lang is not None
+    if args.lang is None:
+        args.lang = "ja"
+
     if not args.content and not args.freeze:
         p.error("--content か --freeze のどちらかが必要です。")
 
-    content, title, base_dir, mode = _load_source(args)
+    content, title, base_dir, mode, lang = _load_source(args)
 
     # --- 検証 ---
     issues = validate(content, base_dir)
@@ -406,7 +500,7 @@ def main(argv: list[str] | None = None) -> int:
         content = inline_images(content, base_dir)
     attachments = build_attachments(args.attach)
 
-    html = assemble(content, title, mode, attachments)
+    html = assemble(content, title, mode, attachments, lang)
     args.out.write_text(html, encoding="utf-8")
     size_kb = len(html.encode("utf-8")) / 1024
     extra = f", attach={len(args.attach)}" if args.attach else ""
