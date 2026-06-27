@@ -93,6 +93,7 @@ alias curl_time='curl -o /dev/null -s -w  "Connect: %{time_connect} TTFB: %{time
 alias getip='curl ifconfig.me'
 alias getip-all='curl ifconfig.me/all'
 alias getip-json='curl ifconfig.me/all.json'
+alias ghcs='gh copilot suggest'
 alias tu='timer -s -u'
 
 alias compress-pdf='command gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.4 -dPDFSETTINGS=/printer -dNOPAUSE -dQUIET -dBATCH -sOutputFile=output.pdf'
@@ -174,11 +175,21 @@ if [ -n "$(command -v nodenv)" ]; then
     eval "$(nodenv init -)"
 fi
 
-if command -v brew > /dev/null; then
-    source $(brew --prefix asdf)/libexec/asdf.sh
+# asdf
+export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+fpath=(${ASDF_DATA_DIR:-$HOME/.asdf}/completions $fpath)
+
+# mise (PATH にあれば有効化。ディレクトリの [env] / tools を自動ロード)
+if [ -n "$(command -v mise)" ]; then
+    eval "$(mise activate zsh)"
 fi
 
 # zsh-syntax-highlighting must be after all zle modules
 source ~/.dotfiles/zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
+
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/Users/tsubasa/.lmstudio/bin"
+# End of LM Studio CLI section
 
