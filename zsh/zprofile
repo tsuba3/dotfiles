@@ -5,10 +5,16 @@
 #   Sorin Ionescu <sorin.ionescu@gmail.com>
 #
 
+eval $(/opt/homebrew/bin/brew shellenv)
+
 # TMUX を起動する。ログインシェルでのみ実行されるので分岐はいらないかも
 while [ -z $NO_DEFAULT_TMUX ] && [[ ! -n $TMUX ]]; do
   if [[ ! -n "$(command -v tmux)" ]]; then
     echo "TMUX is not installed. Starting terminal normally."
+    break
+  fi
+  if [[ "$(tty)" = "not a tty" ]]; then
+    echo "not a tty"
     break
   fi
   if [[ -n "$INTELLIJ_ENVIRONMENT_READER" ]] || [[ -n "${VSCODE_CWD}" ]]; then
@@ -38,5 +44,6 @@ while [ -z $NO_DEFAULT_TMUX ] && [[ ! -n $TMUX ]]; do
     break  # Start terminal normally
   fi
 done
+
 
 
