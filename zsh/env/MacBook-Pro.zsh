@@ -17,7 +17,6 @@ export Boost_INCLUDE_DIRS=/opt/boost/include
 export Boost_LIBRARY_DIRS=/opt/boost/lib
 
 export PATH="$PATH:$HOME/.local/bin"
-export PATH="$PATH:$HOME/.pyenv/bin"
 export PATH="$PATH:$HOME/.cpdf/OSX-Intel"
 export PATH="$PATH:$HOME/.pub-cache/bin"
 
