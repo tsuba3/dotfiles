@@ -60,6 +60,7 @@ fpath=(
     $fpath
 )
 autoload -U $(ls -1 "$HOME/.dotfiles/zsh/functions")
+compinit
 
 #
 # Less
@@ -156,6 +157,28 @@ fi
 # mise (PATH にあれば有効化。ディレクトリの [env] / tools を自動ロード)
 if [ -n "$(command -v mise)" ]; then
     eval "$(mise activate zsh)"
+fi
+
+# cargo
+if [ -f "$HOME/.cargo/env" ]; then
+    . "$HOME/.cargo/env"
+fi
+
+# uv
+if [ -n "$(command -v uv)" ]; then
+    eval "$(uv generate-shell-completion zsh)"
+fi
+if [ -n "$(command -v uvx)" ]; then
+    eval "$(uvx --generate-shell-completion zsh)"
+fi
+
+# ホスト固有の対話シェル設定。
+# env/<host>.zsh は zshenv から読まれるため、PATH を前置する処理
+# (zprofile の brew shellenv、上の path=(/usr/local/{bin,sbin} $path)) より先に
+# 走ってしまう。shims の優先度を保ちたいものはこちらに置く。
+ZSHRC_LOCAL="$HOME/.dotfiles/zsh/env/$(hostname | sed -e "s/\.local//g").zshrc.zsh"
+if [ -e "$ZSHRC_LOCAL" ]; then
+    source "$ZSHRC_LOCAL"
 fi
 
 # zsh-syntax-highlighting must be after all zle modules
