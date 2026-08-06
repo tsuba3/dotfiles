@@ -17,7 +17,7 @@ while [ -z $NO_DEFAULT_TMUX ] && [[ ! -n $TMUX ]]; do
     echo "not a tty"
     break
   fi
-  if [[ -n "$INTELLIJ_ENVIRONMENT_READER" ]] || [[ -n "${VSCODE_CWD}" ]]; then
+  if [[ -n "$INTELLIJ_ENVIRONMENT_READER" ]] || [[ -n "${VSCODE_CWD}" ]] || [[ -n "$CLAUDECODE" ]]; then
       break
   fi
   if [[ ! -n "$(command -v fzf)" ]]; then
