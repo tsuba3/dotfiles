@@ -11,6 +11,10 @@ export PATH="$PATH:/Users/tsubasa.munekata/.docker/bin"
 
 eval $(/opt/homebrew/bin/brew shellenv)
 
+if [[ "$ZSH_ARGZERO" != -* ]] || [[ ! -t 0 ]] || [[ ! -t 1 ]]; then
+  NO_DEFAULT_TMUX=1
+fi
+
 # TMUX を起動する。ログインシェルでのみ実行されるので分岐はいらないかも
 while [ -z $NO_DEFAULT_TMUX ] && [[ ! -n $TMUX ]]; do
   if [[ ! -n "$(command -v tmux)" ]]; then
@@ -41,9 +45,9 @@ while [ -z $NO_DEFAULT_TMUX ] && [[ ! -n $TMUX ]]; do
   ID=`echo $RESULT | sed -n 2p | cut -d: -f1`
   if [[ "$KEY" = "ctrl-d" ]]; then exit; fi
   if [[ "$ID" = "${create_new_session}" ]]; then
-    tmux new-session > /dev/null 2>&1
+    tmux new-session > /dev/null 2>&1 || break
   elif [[ -n "$ID" ]]; then
-    tmux attach-session -t "$ID" > /dev/null 2>&1
+    tmux attach-session -t "$ID" > /dev/null 2>&1 || break
   else
     break  # Start terminal normally
   fi
