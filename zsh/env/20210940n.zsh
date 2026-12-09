@@ -10,6 +10,7 @@ export PATH=$PATH:$GOPATH/bin
 eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH=~/.gcloud/bin:$PATH
 export PATH="$PATH:$HOME/.cargo/bin"
+export PATH="$PATH:/opt/homebrew/opt/rustup/bin"  # brew の rustup は keg-only
 export PATH="$PATH:$HOME/.local/bin"
 export PATH="$PATH:$HOME/.pyenv/bin"
 export PATH="$PATH:$HOME/.nodenv/bin"
