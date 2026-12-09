@@ -190,3 +190,6 @@ source ~/.dotfiles/zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 export PATH="$PATH:/Users/tsubasa/.lmstudio/bin"
 # End of LM Studio CLI section
 
+
+# Unity CLI
+. "/Users/tsubasa.munekata/.unity/env"

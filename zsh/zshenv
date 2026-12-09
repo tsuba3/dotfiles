@@ -13,3 +13,6 @@ if [ -e ~/.dotfiles/zsh/zshenv.adhoc.zsh ]; then
     source ~/.dotfiles/zsh/zshenv.adhoc.zsh
 fi
 
+
+# Unity CLI
+if [ -f "/Users/tsubasa.munekata/.unity/env" ]; then . "/Users/tsubasa.munekata/.unity/env"; fi
